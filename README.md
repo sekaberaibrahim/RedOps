@@ -122,3 +122,16 @@ Still requiring production integration:
 - Kubernetes deployment and production observability
 
 The platform is deny-by-default: an engagement must be approved, in its testing window, and include the target in scope before a scan can be queued.
+
+## Latest implemented increment
+
+- Database-backed RBAC roles and permission catalog
+- Tenant-scoped role assignment APIs
+- MFA enrollment foundation
+- Engagement scope detail and approval APIs
+- Finding lifecycle transition history
+- Asset and engagement creation workflows in React
+- Redis infrastructure for future queue and caching coordination
+- Migration V5 for RBAC, MFA and lifecycle data
+
+The cryptographic TOTP verification implementation and Redis worker queue remain integration-bound. The MFA endpoint clearly rejects unconfigured provider verification rather than claiming verification is complete.

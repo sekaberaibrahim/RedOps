@@ -46,5 +46,14 @@ services:
     depends_on:
       - backend
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redops-redis:/data
+
 volumes:
   redops-postgres:
+  redops-redis:

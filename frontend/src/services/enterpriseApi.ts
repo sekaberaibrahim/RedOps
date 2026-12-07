@@ -23,12 +23,21 @@ export interface Engagement { id: string; name: string; status: string; owner?: 
 
 export const enterpriseApi = {
   tenants: () => request<Array<{id: string; name: string; slug: string}>>('/api/v1/tenants'),
+  createTenant: (body: unknown) => request<{id: string}>('/api/v1/tenants', {
+    method: 'POST', headers: baseHeaders(), body: JSON.stringify(body),
+  }),
   assets: () => request<Asset[]>('/api/v1/assets', { headers: baseHeaders() }),
   createAsset: (body: unknown) => request<{id: string}>('/api/v1/assets', {
     method: 'POST', headers: baseHeaders(), body: JSON.stringify(body),
   }),
   findings: () => request<Finding[]>('/api/v1/findings', { headers: baseHeaders() }),
+  createFinding: (body: unknown) => request<{id: string}>('/api/v1/findings', {
+    method: 'POST', headers: baseHeaders(), body: JSON.stringify(body),
+  }),
   engagements: () => request<Engagement[]>('/api/v1/engagements', { headers: baseHeaders() }),
+  createEngagement: (body: unknown) => request<{id: string}>('/api/v1/engagements', {
+    method: 'POST', headers: baseHeaders(), body: JSON.stringify(body),
+  }),
   executiveSummary: () => request<Record<string, number>>('/api/v1/reports/executive-summary', { headers: baseHeaders() }),
   login: (email: string, password: string) => request<{accessToken: string; tenantId: string; expiresAt: string}>('/api/v1/auth/login', {
     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email, password}),

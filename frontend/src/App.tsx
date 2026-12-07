@@ -34,6 +34,32 @@ export default function App() {
     setTenantId('');
   }
 
+  async function createAsset() {
+    const name = window.prompt('Asset name');
+    if (!name) return;
+    const value = window.prompt('Asset value (IP, domain or application)');
+    if (!value) return;
+    const assetType = window.prompt('Asset type: IP, DOMAIN, HOST, APPLICATION, CLOUD or NETWORK', 'NETWORK') ?? 'NETWORK';
+    try {
+      await enterpriseApi.createAsset({name, value, assetType, criticality: 'MEDIUM', owner: '', tags: ''});
+      setAssets(await enterpriseApi.assets());
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not create asset');
+    }
+  }
+
+  async function createEngagement() {
+    const name = window.prompt('Engagement name');
+    if (!name) return;
+    const owner = window.prompt('Engagement owner') ?? '';
+    try {
+      await enterpriseApi.createEngagement({name, owner, objectives: '', rulesOfEngagement: '', startsAt: null, endsAt: null});
+      setEngagements(await enterpriseApi.engagements());
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not create engagement');
+    }
+  }
+
   useEffect(() => {
     if (!accessToken) return;
     enterpriseApi.tenants().then(setTenants).catch((reason: Error) => setError(reason.message));
@@ -78,9 +104,9 @@ export default function App() {
             <article><p>Critical findings</p><strong>{summary.criticalFindings ?? '—'}</strong></article>
             <article><p>Approved engagements</p><strong>{summary.approvedEngagements ?? '—'}</strong></article>
           </section>}
-          {active === 'Asset Inventory' && <DataTable title="Assets" rows={assets.map(asset => [asset.name, asset.asset_type, asset.value, asset.criticality, asset.status])} headers={['Name', 'Type', 'Value', 'Criticality', 'Status']} />}
+          {active === 'Asset Inventory' && <><button className="primary-button action-button" onClick={createAsset}>Register asset</button><DataTable title="Assets" rows={assets.map(asset => [asset.name, asset.asset_type, asset.value, asset.criticality, asset.status])} headers={['Name', 'Type', 'Value', 'Criticality', 'Status']} /></>}
           {active === 'Findings' && <DataTable title="Findings" rows={findings.map(finding => [finding.reference_number, finding.title, finding.severity, finding.status])} headers={['Reference', 'Title', 'Severity', 'Status']} />}
-          {active === 'Engagements' && <DataTable title="Engagements" rows={engagements.map(item => [item.name, item.status, item.owner ?? 'Unassigned'])} headers={['Name', 'Status', 'Owner']} />}
+          {active === 'Engagements' && <><button className="primary-button action-button" onClick={createEngagement}>Create engagement</button><DataTable title="Engagements" rows={engagements.map(item => [item.name, item.status, item.owner ?? 'Unassigned'])} headers={['Name', 'Status', 'Owner']} /></>}
           {!['Overview', 'Asset Inventory', 'Findings', 'Engagements'].includes(active) && <section className="empty-state"><h2>{active}</h2><p>This module is available for incremental implementation. No sample operational data is displayed.</p></section>}
         </div>
       </section>

@@ -28,5 +28,6 @@ nav button { width:100%; text-align:left; border:0; color:#8292a6; background:tr
 .login-panel { width:min(420px,calc(100vw - 32px)); padding:32px; border:1px solid #1d3850; border-radius:16px; background:#0b1928; box-shadow:0 24px 80px rgba(0,0,0,.35); }
 .login-brand { margin-bottom:24px; }.login-panel h1 { margin:8px 0 24px; }.login-panel form { display:grid; gap:16px; }.login-panel label { display:grid; gap:8px; color:#9eb1c3; }.login-panel input { width:100%; padding:12px 14px; color:#dbe7f5; background:#07111f; border:1px solid #20384d; border-radius:8px; }
 .primary-button,.secondary-button { padding:11px 14px; border-radius:8px; cursor:pointer; }.primary-button { color:white; border:1px solid #4da9df; background:#1d6f9f; }.primary-button:disabled { opacity:.6; }.secondary-button { color:#cfe5f5; border:1px solid #20384d; background:#0b1928; }.topbar-actions { display:flex; align-items:center; gap:10px; }
+.action-button { margin:0 0 14px; }
 @media (max-width: 800px) { .shell { grid-template-columns: 72px minmax(0, 1fr); }.sidebar { padding-inline: 14px; } nav span { font-size: 0; } nav span::first-letter { font-size: 14px; }.topbar { padding-inline: 20px; }.content { padding: 20px; }.status-grid { grid-template-columns: 1fr; } }
 @media (max-width: 1000px) { .metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
