@@ -1,6 +1,9 @@
 spring:
   application:
     name: redops-enterprise
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${REDOPS_DB_URL:jdbc:postgresql://localhost:5432/redops}
     username: ${REDOPS_DB_USERNAME:redops}

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import LoginPage from './pages/LoginPage';
 import { enterpriseApi, type Asset, type Engagement, type Finding } from './services/enterpriseApi';
 
 const navigation = ['Overview', 'Attack Surface', 'Asset Inventory', 'Reconnaissance', 'Security Scanning',
   'Vulnerabilities', 'Engagements', 'Findings', 'Risk Intelligence', 'Compliance', 'Evidence', 'Reports'];
 
 export default function App() {
+  const [accessToken, setAccessToken] = useState(localStorage.getItem('redopsAccessToken') ?? '');
   const [active, setActive] = useState('Overview');
   const [tenants, setTenants] = useState<Array<{id: string; name: string; slug: string}>>([]);
   const [tenantId, setTenantId] = useState(localStorage.getItem('redopsTenantId') ?? '');
@@ -14,19 +16,40 @@ export default function App() {
   const [summary, setSummary] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    enterpriseApi.tenants().then(setTenants).catch((reason: Error) => setError(reason.message));
-  }, []);
+  async function login(email: string, password: string) {
+    const response = await enterpriseApi.login(email, password);
+    localStorage.setItem('redopsAccessToken', response.accessToken);
+    localStorage.setItem('redopsTenantId', response.tenantId);
+    setTenantId(response.tenantId);
+    setAccessToken(response.accessToken);
+  }
+
+  async function logout() {
+    if (accessToken) {
+      try { await enterpriseApi.logout(accessToken); } catch {}
+    }
+    localStorage.removeItem('redopsAccessToken');
+    localStorage.removeItem('redopsTenantId');
+    setAccessToken('');
+    setTenantId('');
+  }
 
   useEffect(() => {
-    if (!tenantId) return;
+    if (!accessToken) return;
+    enterpriseApi.tenants().then(setTenants).catch((reason: Error) => setError(reason.message));
+  }, [accessToken]);
+
+  useEffect(() => {
+    if (!accessToken || !tenantId) return;
     localStorage.setItem('redopsTenantId', tenantId);
     Promise.all([
       enterpriseApi.assets(), enterpriseApi.findings(), enterpriseApi.engagements(), enterpriseApi.executiveSummary(),
     ]).then(([assetRows, findingRows, engagementRows, summaryRows]) => {
       setAssets(assetRows); setFindings(findingRows); setEngagements(engagementRows); setSummary(summaryRows); setError(null);
     }).catch((reason: Error) => setError(reason.message));
-  }, [tenantId]);
+  }, [accessToken, tenantId]);
+
+  if (!accessToken) return <LoginPage onLogin={login} />;
 
   return (
     <main className="shell">
@@ -39,26 +62,26 @@ export default function App() {
       <section className="workspace">
         <header className="topbar">
           <div><p className="eyebrow">Security Operations</p><h1>{active}</h1></div>
-          <select value={tenantId} onChange={event => setTenantId(event.target.value)} aria-label="Organisation">
-            <option value="">Select organisation</option>
-            {tenants.map(tenant => <option key={tenant.id} value={tenant.id}>{tenant.name}</option>)}
-          </select>
+          <div className="topbar-actions">
+            <select value={tenantId} onChange={event => setTenantId(event.target.value)} aria-label="Organisation">
+              <option value="">Select organisation</option>
+              {tenants.map(tenant => <option key={tenant.id} value={tenant.id}>{tenant.name}</option>)}
+            </select>
+            <button className="secondary-button" onClick={logout}>Sign out</button>
+          </div>
         </header>
-
         <div className="content">
           {error && <div className="error-state" role="alert">{error}</div>}
-          {active === 'Overview' && <>
-            <section className="metric-grid">
-              <article><p>Registered assets</p><strong>{summary.assets ?? '—'}</strong></article>
-              <article><p>Findings</p><strong>{summary.findings ?? '—'}</strong></article>
-              <article><p>Critical findings</p><strong>{summary.criticalFindings ?? '—'}</strong></article>
-              <article><p>Approved engagements</p><strong>{summary.approvedEngagements ?? '—'}</strong></article>
-            </section>
-          </>}
+          {active === 'Overview' && <section className="metric-grid">
+            <article><p>Registered assets</p><strong>{summary.assets ?? '—'}</strong></article>
+            <article><p>Findings</p><strong>{summary.findings ?? '—'}</strong></article>
+            <article><p>Critical findings</p><strong>{summary.criticalFindings ?? '—'}</strong></article>
+            <article><p>Approved engagements</p><strong>{summary.approvedEngagements ?? '—'}</strong></article>
+          </section>}
           {active === 'Asset Inventory' && <DataTable title="Assets" rows={assets.map(asset => [asset.name, asset.asset_type, asset.value, asset.criticality, asset.status])} headers={['Name', 'Type', 'Value', 'Criticality', 'Status']} />}
           {active === 'Findings' && <DataTable title="Findings" rows={findings.map(finding => [finding.reference_number, finding.title, finding.severity, finding.status])} headers={['Reference', 'Title', 'Severity', 'Status']} />}
           {active === 'Engagements' && <DataTable title="Engagements" rows={engagements.map(item => [item.name, item.status, item.owner ?? 'Unassigned'])} headers={['Name', 'Status', 'Owner']} />}
-          {!['Overview', 'Asset Inventory', 'Findings', 'Engagements'].includes(active) && <section className="empty-state"><h2>{active}</h2><p>This enterprise module is available for incremental implementation. No sample operational data is displayed.</p></section>}
+          {!['Overview', 'Asset Inventory', 'Findings', 'Engagements'].includes(active) && <section className="empty-state"><h2>{active}</h2><p>This module is available for incremental implementation. No sample operational data is displayed.</p></section>}
         </div>
       </section>
     </main>

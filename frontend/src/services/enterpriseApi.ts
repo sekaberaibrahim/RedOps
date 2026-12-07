@@ -1,6 +1,11 @@
 const baseHeaders = () => {
   const tenantId = localStorage.getItem('redopsTenantId') ?? '';
-  return { 'Content-Type': 'application/json', 'X-Tenant-ID': tenantId };
+  const token = localStorage.getItem('redopsAccessToken') ?? '';
+  return {
+    'Content-Type': 'application/json',
+    'X-Tenant-ID': tenantId,
+    ...(token ? {'Authorization': `Bearer ${token}`} : {}),
+  };
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -25,4 +30,10 @@ export const enterpriseApi = {
   findings: () => request<Finding[]>('/api/v1/findings', { headers: baseHeaders() }),
   engagements: () => request<Engagement[]>('/api/v1/engagements', { headers: baseHeaders() }),
   executiveSummary: () => request<Record<string, number>>('/api/v1/reports/executive-summary', { headers: baseHeaders() }),
+  login: (email: string, password: string) => request<{accessToken: string; tenantId: string; expiresAt: string}>('/api/v1/auth/login', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email, password}),
+  }),
+  logout: (token: string) => request<{status: string}>('/api/v1/auth/logout', {
+    method: 'POST', headers: {'Authorization': `Bearer ${token}`},
+  }),
 };

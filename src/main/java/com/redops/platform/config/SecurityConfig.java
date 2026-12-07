@@ -1,16 +1,13 @@
 package com.redops.platform.config;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.redops.identity.auth.BearerSessionFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -20,23 +17,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    UserDetailsService userDetailsService(PasswordEncoder encoder,
-                                         @Value("${REDOPS_ADMIN_USERNAME:admin}") String username,
-                                         @Value("${REDOPS_ADMIN_PASSWORD:}") String password) {
-        if (password.isBlank()) {
-            throw new IllegalStateException("REDOPS_ADMIN_PASSWORD must be configured");
-        }
-        return new InMemoryUserDetailsManager(
-                User.withUsername(username).password(encoder.encode(password)).roles("ADMIN").build());
-    }
-
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, BearerSessionFilter bearerSessionFilter) throws Exception {
         http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/health", "/actuator/health", "/").permitAll()
+                        .requestMatchers("/api/v1/health", "/api/v1/auth/login",
+                                "/api/v1/auth/password-reset", "/actuator/health").permitAll()
                         .anyRequest().authenticated())
-                .httpBasic(Customizer.withDefaults());
+                .addFilterBefore(bearerSessionFilter, UsernamePasswordAuthenticationFilter.class)
+                .httpBasic(basic -> basic.disable())
+                .formLogin(form -> form.disable());
         return http.build();
     }
 }
