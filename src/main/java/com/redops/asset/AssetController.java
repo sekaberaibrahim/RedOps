@@ -25,9 +25,9 @@ public class AssetController {
     }
 
     public record AssetRequest(@NotBlank String name,
-                               @Pattern(regexp = "IP|DOMAIN|HOST|APPLICATION|CLOUD|NETWORK") String assetType,
+                               @Pattern(regexp = "(?i)IP|DOMAIN|HOST|APPLICATION|CLOUD|NETWORK") String assetType,
                                @NotBlank String value,
-                               @Pattern(regexp = "LOW|MEDIUM|HIGH|CRITICAL") String criticality,
+                               @Pattern(regexp = "(?i)LOW|MEDIUM|HIGH|CRITICAL") String criticality,
                                String owner, String tags) {}
 
     @GetMapping
@@ -41,9 +41,11 @@ public class AssetController {
     public Map<String, Object> create(@Valid @RequestBody AssetRequest request) {
         UUID tenantId = requireTenant();
         UUID id = UUID.randomUUID();
+        String assetType = request.assetType().trim().toUpperCase();
+        String criticality = request.criticality().trim().toUpperCase();
         jdbc.update("insert into assets (id, tenant_id, name, asset_type, value, criticality, owner, tags) "
-                        + "values (?, ?, ?, ?, ?, ?, ?, ?)", id, tenantId, request.name(), request.assetType(),
-                request.value(), request.criticality(), request.owner(), request.tags());
+                        + "values (?, ?, ?, ?, ?, ?, ?, ?)", id, tenantId, request.name().trim(), assetType,
+                request.value().trim(), criticality, request.owner(), request.tags());
         audit.record("api-user", "ASSET_CREATED", "ASSET", id.toString(), "SUCCESS",
                 "Registered asset " + request.value(), null);
         return Map.of("id", id, "status", "ACTIVE");

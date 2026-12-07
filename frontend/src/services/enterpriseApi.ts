@@ -11,6 +11,11 @@ const baseHeaders = () => {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      localStorage.removeItem('redopsAccessToken');
+      localStorage.removeItem('redopsTenantId');
+      window.dispatchEvent(new Event('redops-auth-expired'));
+    }
     const body = await response.text();
     throw new Error(body || `Request failed with status ${response.status}`);
   }

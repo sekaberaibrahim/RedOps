@@ -13,8 +13,11 @@ import java.util.Map;
 public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> validation(MethodArgumentNotValidException exception) {
+        Map<String, String> fields = new java.util.LinkedHashMap<>();
+        exception.getBindingResult().getFieldErrors().forEach(error ->
+                fields.put(error.getField(), error.getDefaultMessage()));
         return ResponseEntity.badRequest().body(Map.of("status", 400, "error", "VALIDATION_ERROR",
-                "timestamp", Instant.now().toString()));
+                "fields", fields, "timestamp", Instant.now().toString()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

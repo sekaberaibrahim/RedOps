@@ -75,6 +75,16 @@ export default function App() {
     }).catch((reason: Error) => setError(reason.message));
   }, [accessToken, tenantId]);
 
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      setAccessToken('');
+      setTenantId('');
+      setError(null);
+    };
+    window.addEventListener('redops-auth-expired', handleAuthExpired);
+    return () => window.removeEventListener('redops-auth-expired', handleAuthExpired);
+  }, []);
+
   if (!accessToken) return <LoginPage onLogin={login} />;
 
   return (
