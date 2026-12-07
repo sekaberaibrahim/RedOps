@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: redops
+      POSTGRES_USER: redops
+      POSTGRES_PASSWORD: ${REDOPS_DB_PASSWORD:-change-me-local-only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - redops-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U redops -d redops"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      REDOPS_DB_URL: jdbc:postgresql://postgres:5432/redops
+      REDOPS_DB_USERNAME: redops
+      REDOPS_DB_PASSWORD: ${REDOPS_DB_PASSWORD:-change-me-local-only}
+      SERVER_PORT: 8080
+      REDOPS_ADMIN_USERNAME: ${REDOPS_ADMIN_USERNAME:-admin}
+      REDOPS_ADMIN_PASSWORD: ${REDOPS_ADMIN_PASSWORD:-change-me-local-only}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8080"
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  redops-postgres:
